@@ -1,0 +1,32 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-earth: #faf7f2;
+  --surface: #ffffff;
+  --emerald-primary: #047857;
+}
+
+body {
+  background-color: var(--bg-earth);
+  color: #1f2937;
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* Smooth custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #f3ece0;
+}
+::-webkit-scrollbar-thumb {
+  background: #c29860;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #946335;
+}

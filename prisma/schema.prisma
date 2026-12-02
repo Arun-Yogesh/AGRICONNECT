@@ -1,0 +1,141 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                   String    @id @default(cuid())
+  name                 String
+  email                String    @unique
+  passwordHash         String
+  role                 String    // "FARMER" | "DEALER" | "ADMIN"
+  phone                String?
+  district             String
+  state                String
+  villageOrCity        String?
+  bio                  String?
+  isActive             Boolean   @default(true)
+
+  // KYC & Verification
+  verificationStatus   String    @default("Unverified") // "Unverified" | "Pending" | "Verified" | "Rejected"
+  kisanId              String?
+  farmSizeAcres        Float?
+  primaryCrops         String?
+  mandiLicense         String?
+  gstNumber            String?
+  businessName         String?
+  kycDocRef            String?
+  kycNotes             String?
+  verifiedAt           DateTime?
+
+  // Dynamic Trust Score (0 - 100)
+  trustScore           Int       @default(0)
+  trustVerificationPts Int       @default(0)
+  trustDealsPts        Int       @default(0)
+  trustRatingPts       Int       @default(0)
+  avgPaymentRating     Float     @default(0)
+  avgPickupRating      Float     @default(0)
+  avgQualityRating     Float     @default(0)
+  completedDealsCount  Int       @default(0)
+  reviewsCount         Int       @default(0)
+
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  cropLots             CropLot[]
+  offers               Offer[]
+  farmerDeals          Deal[]    @relation("FarmerDeals")
+  dealerDeals          Deal[]    @relation("DealerDeals")
+  givenReviews         Review[]  @relation("Reviewer")
+  receivedReviews      Review[]  @relation("Reviewee")
+}
+
+model CropLot {
+  id                  String    @id @default(cuid())
+  farmerId            String
+  farmer              User      @relation(fields: [farmerId], references: [id], onDelete: Cascade)
+  cropName            String
+  category            String
+  quantity            Float
+  unit                String    @default("Quintal") // "Quintal" | "Kg" | "Ton"
+  grade               String    @default("A") // "A" | "B" | "C"
+  harvestDate         DateTime
+  mandiBenchmarkPrice Float
+  askingPrice         Float
+  district            String
+  description         String
+  status              String    @default("Available") // "Available" | "Reserved" | "Sold"
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  offers              Offer[]
+  deals               Deal[]
+}
+
+model Offer {
+  id           String    @id @default(cuid())
+  lotId        String
+  lot          CropLot   @relation(fields: [lotId], references: [id], onDelete: Cascade)
+  dealerId     String
+  dealer       User      @relation(fields: [dealerId], references: [id], onDelete: Cascade)
+  offerPrice   Float
+  quantity     Float
+  pickupDate   DateTime
+  notes        String?
+  counterPrice Float?
+  counterNotes String?
+  status       String    @default("Pending") // "Pending" | "Countered" | "Accepted" | "Rejected" | "Withdrawn"
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  deal         Deal?
+}
+
+model Deal {
+  id                  String    @id @default(cuid())
+  lotId               String
+  lot                 CropLot   @relation(fields: [lotId], references: [id], onDelete: Cascade)
+  offerId             String    @unique
+  offer               Offer     @relation(fields: [offerId], references: [id], onDelete: Cascade)
+  farmerId            String
+  farmer              User      @relation("FarmerDeals", fields: [farmerId], references: [id], onDelete: Cascade)
+  dealerId            String
+  dealer              User      @relation("DealerDeals", fields: [dealerId], references: [id], onDelete: Cascade)
+  agreedPrice         Float
+  mandiBenchmarkPrice Float
+  quantity            Float
+  unit                String
+  totalAmount         Float
+  profitSaved         Float
+  pickupDate          DateTime
+  status              String    @default("Accepted") // "Accepted" | "Picked Up & Paid" | "Completed" | "Cancelled"
+  paymentRef          String?
+  notes               String?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  reviews             Review[]
+}
+
+model Review {
+  id                String   @id @default(cuid())
+  dealId            String
+  deal              Deal     @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  reviewerId        String
+  reviewer          User     @relation("Reviewer", fields: [reviewerId], references: [id], onDelete: Cascade)
+  revieweeId        String
+  reviewee          User     @relation("Reviewee", fields: [revieweeId], references: [id], onDelete: Cascade)
+  paymentPromptness Int
+  onTimePickup      Int
+  qualityAccuracy   Int
+  overallRating     Float
+  comment           String
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@unique([dealId, reviewerId])
+}
